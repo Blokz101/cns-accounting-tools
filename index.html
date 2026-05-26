@@ -148,6 +148,14 @@
     }
 
     /* ── Footer ── */
+    .signout {
+      font-size: 13px;
+      color: var(--text-muted);
+      text-decoration: none;
+      margin-left: auto;
+    }
+    .signout:hover { color: var(--text); }
+
     .footer {
       border-top: 1px solid var(--border);
       padding: 24px 32px;
@@ -163,7 +171,7 @@
 <header class="app-header">
   <span class="logo">CNS</span>
   <h1>Internal Tools</h1>
-  <span class="subtitle">CN-Seamless Operations</span>
+  <a href="/logout" class="signout">Sign out →</a>
 </header>
 
 <div class="container">
@@ -181,6 +189,7 @@
     {
       icon: '📊',
       name: 'Labor Distribution Tool',
+      desc: 'Generate DCAA-compliant journal entries from Gusto payroll and Timeero timesheet exports. Distributes labor costs across GL accounts with month-end splitting and fringe handling.',
       href: 'tools/labor-distribution.html',
       tags: [{ label: 'Accounting', cls: 'tag-accounting' }, { label: 'Payroll', cls: 'tag-hr' }],
     },
@@ -199,6 +208,7 @@
     card.innerHTML = `
       <span class="tool-icon">${tool.icon}</span>
       <div class="tool-name">${tool.name}</div>
+      <div class="tool-desc">${tool.desc}</div>
       <div class="tool-meta">${tags}<span class="tool-arrow">→</span></div>
     `;
 
