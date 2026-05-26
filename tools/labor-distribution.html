@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CN-Seamless Labor Distribution Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface-2: #232733;
+    --border: #2e3240;
+    --border-accent: #3d4155;
+    --text: #e8e9ed;
+    --text-muted: #8b8fa3;
+    --text-dim: #5c6073;
+    --accent: #4a9eff;
+    --accent-dim: #1a3a5c;
+    --green: #34d399;
+    --green-dim: #0d3d2e;
+    --red: #f87171;
+    --red-dim: #4a1c1c;
+    --yellow: #fbbf24;
+    --yellow-dim: #4a3a0a;
+    --orange: #fb923c;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.5; }
+
+  .app-header { border-bottom: 1px solid var(--border); padding: 20px 32px; display: flex; align-items: center; gap: 16px; background: var(--surface); }
+  .app-header .logo { font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 14px; color: var(--accent); background: var(--accent-dim); padding: 6px 12px; border-radius: 6px; letter-spacing: 0.5px; }
+  .app-header h1 { font-size: 18px; font-weight: 600; }
+  .app-header .subtitle { font-size: 13px; color: var(--text-muted); margin-left: auto; }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 32px; }
+
+  .steps { display: flex; gap: 12px; margin-bottom: 32px; flex-wrap: wrap; }
+  .step { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); font-size: 13px; font-weight: 500; color: var(--text-muted); transition: all 0.2s; }
+  .step.active { border-color: var(--accent); color: var(--text); background: var(--accent-dim); }
+  .step.done { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+  .step-num { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--border); }
+  .step.active .step-num { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .step.done .step-num { background: var(--green); color: var(--bg); border-color: var(--green); }
+  .step-connector { width: 24px; height: 1px; background: var(--border); flex-shrink: 0; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; margin-bottom: 20px; }
+  .card-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .card-desc { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+
+  .upload-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .upload-zone { border: 2px dashed var(--border); border-radius: var(--radius); padding: 24px 16px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
+  .upload-zone:hover { border-color: var(--accent); background: var(--accent-dim); }
+  .upload-zone.has-file { border-color: var(--green); border-style: solid; background: var(--green-dim); }
+  .upload-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .upload-icon { font-size: 24px; margin-bottom: 6px; opacity: 0.6; }
+  .upload-label { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .upload-hint { font-size: 11px; color: var(--text-muted); }
+  .upload-zone.has-file .upload-icon { opacity: 1; }
+  .upload-zone.has-file .upload-label { color: var(--green); }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-group input, .form-group select { font-family: 'JetBrains Mono', monospace; font-size: 14px; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); outline: none; }
+  .form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+
+  .info-box { background: var(--accent-dim); border: 1px solid rgba(74,158,255,0.2); border-radius: var(--radius); padding: 14px 16px; font-size: 13px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.6; }
+  .info-box strong { color: var(--text); }
+  .error-box { background: var(--red-dim); border: 1px solid rgba(248,113,113,0.3); border-radius: var(--radius); padding: 14px 16px; font-size: 13px; color: var(--red); margin-bottom: 16px; }
+  .warn-box { background: var(--yellow-dim); border: 1px solid rgba(251,191,36,0.3); border-radius: var(--radius); padding: 14px 16px; font-size: 13px; color: var(--yellow); margin-bottom: 16px; }
+
+  .btn { font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; padding: 10px 24px; border-radius: var(--radius); border: none; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #5aadff; }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-success { background: var(--green); color: var(--bg); }
+  .btn-row { display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px; }
+
+  .preview-wrap { max-height: 200px; overflow-y: auto; border-radius: var(--radius); border: 1px solid var(--border); margin-top: 8px; }
+  .preview-table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: 'JetBrains Mono', monospace; }
+  .preview-table th { text-align: left; padding: 8px 10px; background: var(--bg); border: 1px solid var(--border); font-size: 10px; color: var(--text-muted); text-transform: uppercase; position: sticky; top: 0; }
+  .preview-table td { padding: 6px 10px; border: 1px solid var(--border); white-space: nowrap; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+
+  .mapping-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .mapping-table th { text-align: left; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border); font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .mapping-table td { padding: 8px 12px; border: 1px solid var(--border); vertical-align: middle; }
+  .mapping-table tr:hover td { background: var(--surface-2); }
+
+  .tag { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 500; }
+  .tag-worked { background: var(--accent-dim); color: var(--accent); }
+  .tag-timeoff { background: #2d1f4e; color: #a78bfa; }
+  .tag-break { background: rgba(251,146,60,0.15); color: var(--orange); }
+  .tag-unmapped { background: var(--red-dim); color: var(--red); }
+
+  .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .summary-stat { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .summary-stat .label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .summary-stat .value { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 700; }
+  .summary-stat .detail { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+
+  .je-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .je-table th { text-align: left; padding: 8px 12px; background: var(--bg); border: 1px solid var(--border); font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .je-table td { padding: 8px 12px; border: 1px solid var(--border); font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+  .je-table .debit { color: var(--green); }
+  .je-table .credit { color: var(--red); }
+  .je-table .total-row td { font-weight: 700; border-top: 2px solid var(--border-accent); background: var(--surface-2); }
+
+  .je-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .je-date { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; color: var(--accent); }
+  .je-label { font-size: 13px; color: var(--text-muted); }
+
+  .table-wrap { overflow-x: auto; border-radius: var(--radius); }
+  .section { display: none; }
+  .section.visible { display: block; }
+  .hidden { display: none !important; }
+
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--green); color: var(--bg); padding: 12px 20px; border-radius: var(--radius); font-size: 14px; font-weight: 600; z-index: 100; animation: slideUp 0.3s ease; }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <span class="logo">CNS</span>
+  <h1>Labor Distribution Tool</h1>
+  <span class="subtitle">DCAA-Compliant Journal Entry Generator</span>
+</header>
+
+<div class="container">
+  <div class="steps">
+    <div class="step active" id="step-ind-1"><span class="step-num">1</span> Upload Data</div>
+    <div class="step-connector"></div>
+    <div class="step" id="step-ind-2"><span class="step-num">2</span> Review Mapping</div>
+    <div class="step-connector"></div>
+    <div class="step" id="step-ind-3"><span class="step-num">3</span> Configure Period</div>
+    <div class="step-connector"></div>
+    <div class="step" id="step-ind-4"><span class="step-num">4</span> Generate JEs</div>
+  </div>
+
+  <!-- SECTION 1: Upload -->
+  <div class="section visible" id="section-1">
+    <div class="card">
+      <div class="card-title">Upload Source Data</div>
+      <div class="card-desc">Upload three CSV files: Gusto payroll export, Timeero timesheet export, and the job-to-GL mapping file.</div>
+      <div class="upload-row">
+        <div class="upload-zone" id="zone-payroll">
+          <input type="file" accept=".csv" id="file-payroll">
+          <div class="upload-icon">💰</div>
+          <div class="upload-label" id="label-payroll">Gusto Payroll Export</div>
+          <div class="upload-hint">Custom report with earnings by employee</div>
+        </div>
+        <div class="upload-zone" id="zone-timesheet">
+          <input type="file" accept=".csv" id="file-timesheet">
+          <div class="upload-icon">⏱</div>
+          <div class="upload-label" id="label-timesheet">Timeero Timesheet Export</div>
+          <div class="upload-hint">Timesheet with employee, job, hours, date</div>
+        </div>
+        <div class="upload-zone" id="zone-mapping">
+          <input type="file" accept=".csv" id="file-mapping">
+          <div class="upload-icon">🗂</div>
+          <div class="upload-label" id="label-mapping">Job Mapping CSV</div>
+          <div class="upload-hint">Job → GL Account, QB Class, Pay Type</div>
+        </div>
+      </div>
+      <div id="previews"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btn-to-step2" disabled onclick="goToStep2()">Next: Review Mapping →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: Review Mapping -->
+  <div class="section" id="section-2">
+    <div class="card">
+      <div class="card-title">Review Job Mapping</div>
+      <div class="card-desc">Verify that every Timeero job is mapped. Unmapped jobs will be flagged.</div>
+      <div id="mapping-warnings"></div>
+      <div class="table-wrap">
+        <table class="mapping-table" id="review-table">
+          <thead><tr><th>Timeero Job</th><th>Hours</th><th>GL Account</th><th>QB Class</th><th>Pay Type</th></tr></thead>
+          <tbody id="review-body"></tbody>
+        </table>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="goToStep(1)">← Back</button>
+        <button class="btn btn-primary" onclick="goToStep3()">Next: Configure Period →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: Configure -->
+  <div class="section" id="section-3">
+    <div class="card">
+      <div class="card-title">Pay Period & Accounts</div>
+      <div class="card-desc">Set dates and account names. Month-end splits are handled automatically based on actual timesheet dates.</div>
+      <div class="form-row">
+        <div class="form-group"><label>Pay Period Start</label><input type="date" id="period-start"></div>
+        <div class="form-group"><label>Pay Period End</label><input type="date" id="period-end"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Accrued Payroll Account (wages credit)</label><input type="text" id="accrued-account" value="2.10.001 Accrued Payroll"></div>
+        <div class="form-group"><label>Accrued Fringe Account (taxes/benefits credit)</label><input type="text" id="fringe-liability-account" value="2.10.002 Accrued Fringe Payroll Expenses"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Fringe: Payroll Taxes Expense Account</label><input type="text" id="fringe-tax-expense" value="9.50.001.FR Payroll Taxes"></div>
+        <div class="form-group"><label>Fringe: Benefits Expense Account</label><input type="text" id="fringe-benefit-expense" value="9.50.002.FR 401k Contributions"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Journal Number</label><input type="text" id="je-number" value="" placeholder="Auto-generated from dates"></div>
+        <div class="form-group"><label>Paid Breaks Expense Account</label><input type="text" id="break-expense" value="9.50.005.OH Paid Breaks"></div>
+      </div>
+      <div id="month-split-info" class="info-box hidden"></div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="goToStep(2)">← Back</button>
+        <button class="btn btn-primary" onclick="generateJEs()">Generate Journal Entries →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: Results -->
+  <div class="section" id="section-4">
+    <div class="card">
+      <div class="card-title">Summary</div>
+      <div class="summary-grid" id="summary-grid"></div>
+    </div>
+    <div id="je-results"></div>
+    <div class="btn-row" style="margin-top:24px;">
+      <button class="btn btn-secondary" onclick="goToStep(3)">← Back</button>
+      <button class="btn btn-success" onclick="exportCSV()">⬇ Export QB Import CSV</button>
+      <button class="btn btn-secondary" onclick="exportAuditTrail()">⬇ Export Audit Trail</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ───
+let gustoData = [];
+let timesheetData = [];
+let timesheetHeaders = [];
+let jobMapping = {};
+let computed = null;
+
+// ─── CSV Parser ───
+function parseCSV(text) {
+  const rows = [];
+  let current = '', fields = [], inQuotes = false;
+  for (let i = 0; i <= text.length; i++) {
+    const ch = text[i];
+    if (i === text.length || ((ch === '\n' || ch === '\r') && !inQuotes)) {
+      if (current || fields.length) { fields.push(current); rows.push(fields); }
+      fields = []; current = '';
+      if (ch === '\r' && text[i+1] === '\n') i++;
+    } else if (ch === '"') {
+      if (inQuotes && text[i+1] === '"') { current += '"'; i++; } else inQuotes = !inQuotes;
+    } else if (ch === ',' && !inQuotes) { fields.push(current); current = ''; }
+    else current += ch;
+  }
+  if (rows.length < 2) return { headers: [], data: [] };
+  const headers = rows[0].map(h => h.trim());
+  const data = rows.slice(1).filter(r => r.some(c => c.trim())).map(r => {
+    const obj = {}; headers.forEach((h, i) => { obj[h] = (r[i] || '').trim(); }); return obj;
+  });
+  return { headers, data };
+}
+
+// ─── Helpers ───
+function parseDuration(s) {
+  if (!s) return 0; s = String(s).trim();
+  const n = parseFloat(s); if (!isNaN(n) && !s.includes(':')) return n;
+  const p = s.split(':').map(Number);
+  if (p.length === 3) return p[0] + p[1]/60 + p[2]/3600;
+  if (p.length === 2) return p[0] + p[1]/60;
+  return 0;
+}
+function parseCurrency(s) { return s ? parseFloat(String(s).replace(/[$,\s]/g,'')) || 0 : 0; }
+function normName(s) { return s ? s.trim().toLowerCase().replace(/\s+/g,' ') : ''; }
+function extractDate(s) {
+  if (!s) return ''; s = String(s).trim();
+  let m = s.match(/^(\d{1,2}[-\/]\d{1,2}[-\/]\d{4})/); if (m) return m[1];
+  m = s.match(/^(\d{4}[-\/]\d{1,2}[-\/]\d{1,2})/); if (m) return m[1];
+  return s;
+}
+function parseDate(s) {
+  if (!s) return null;
+  const d = new Date(s); if (!isNaN(d) && d.getFullYear() > 1970) return d;
+  const p = s.split(/[\/\-]/); if (p.length===3) { const [a,b,c]=p.map(Number); return a>12 ? new Date(a,b-1,c) : new Date(c,a-1,b); }
+  return null;
+}
+function fmt(d) { return d ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` : ''; }
+function fmtSlash(d) { return d ? `${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}/${d.getFullYear()}` : ''; }
+function fmtMMDD(d) { return d ? `${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}` : ''; }
+function monthName(d) { return d.toLocaleString('en-US',{month:'long',year:'numeric'}); }
+function countWorkdays(s,e) { let c=0,d=new Date(s); while(d<=e){if(d.getDay()%6)c++;d.setDate(d.getDate()+1);} return c; }
+function fmtNum(n) { return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function esc(s) { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+function downloadCSV(rows,fn) {
+  const csv=rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download=fn; a.click();
+}
+function showToast(msg) { const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),3000); }
+
+function renderPreview(label, headers, data, container) {
+  let h = `<h4 style="font-size:13px;margin-top:16px;margin-bottom:4px;color:var(--text-muted);">${esc(label)}</h4>`;
+  h += '<div class="preview-wrap"><table class="preview-table"><thead><tr>';
+  headers.forEach(c => { h += `<th>${esc(c)}</th>`; });
+  h += '</tr></thead><tbody>';
+  data.slice(0,8).forEach(r => { h += '<tr>'; headers.forEach(c => { h += `<td>${esc(r[c]||'')}</td>`; }); h += '</tr>'; });
+  h += '</tbody></table>';
+  if (data.length>8) h += `<div style="padding:6px 10px;font-size:11px;color:var(--text-dim);">...and ${data.length-8} more rows</div>`;
+  h += '</div>';
+  container.insertAdjacentHTML('beforeend', h);
+}
+
+// ─── File Uploads ───
+function checkReady() { document.getElementById('btn-to-step2').disabled = !(gustoData.length && timesheetData.length && Object.keys(jobMapping).length); }
+
+function renderAllPreviews() {
+  const p = document.getElementById('previews'); p.innerHTML = '';
+  if (gustoData.length) {
+    const h=['Employee','Regular','Overtime','Time Off','Gross','Emp Taxes','Emp Contribs'];
+    const d=gustoData.map(g=>({Employee:g.employee,Regular:'$'+fmtNum(g.regular),Overtime:'$'+fmtNum(g.overtime),'Time Off':'$'+fmtNum(g.timeoff),Gross:'$'+fmtNum(g.gross),'Emp Taxes':'$'+fmtNum(g.employerTaxes),'Emp Contribs':'$'+fmtNum(g.employerContribs)}));
+    renderPreview('Gusto Payroll',h,d,p);
+  }
+  if (timesheetData.length) renderPreview('Timeero Timesheet',timesheetHeaders,timesheetData,p);
+  if (Object.keys(jobMapping).length) {
+    const h=['Job','GL Account','QB Class','Pay Type'];
+    const d=Object.entries(jobMapping).map(([j,m])=>({Job:j,'GL Account':m.glAccount,'QB Class':m.qbClass,'Pay Type':m.payType}));
+    renderPreview('Job Mapping',h,d,p);
+  }
+}
+
+// Gusto custom report
+document.getElementById('file-payroll').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const res = parseCSV(ev.target.result);
+    let headers = res.headers, data = res.data;
+
+    // Gusto custom reports: first row is placeholder ("New custom report","B","C"...), real headers in data[0]
+    if (headers[0] && (headers[0].toLowerCase().includes('custom report') || (headers.length > 1 && headers[1] === 'B'))) {
+      if (data.length > 0) {
+        const realH = Object.values(data[0]);
+        const oldK = Object.keys(data[0]);
+        data = data.slice(1).map(row => { const o={}; oldK.forEach((k,i)=>{o[realH[i]||k]=row[k];}); return o; });
+        headers = realH;
+      }
+    }
+
+    gustoData = [];
+    data.forEach(row => {
+      const emp = (row['Employee'] || '').trim();
+      if (!emp) return;
+      gustoData.push({
+        employee: emp,
+        regular: parseCurrency(row['Regular earnings'] || '0'),
+        overtime: parseCurrency(row['Overtime earnings'] || '0'),
+        timeoff: parseCurrency(row['Total time off earnings'] || '0'),
+        gross: parseCurrency(row['Gross earnings'] || '0'),
+        employerTaxes: parseCurrency(row['Total employer taxes'] || '0'),
+        employerContribs: parseCurrency(row['Total employer contributions'] || '0'),
+      });
+    });
+
+    document.getElementById('zone-payroll').classList.add('has-file');
+    document.getElementById('label-payroll').textContent = file.name + ` (${gustoData.length} employees)`;
+    renderAllPreviews(); checkReady();
+  };
+  reader.readAsText(file);
+});
+
+// Timeero
+document.getElementById('file-timesheet').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    // Timeero sometimes prepends a "Group: All" row (and blank lines) before the real column headers.
+    // Find the first line that starts with "Employee Name" and use everything from there.
+    let csvText = ev.target.result;
+    const lines = csvText.split(/\r?\n/);
+    const headerIdx = lines.findIndex(l => /^"?Employee Name"?/i.test(l));
+    if (headerIdx > 0) csvText = lines.slice(headerIdx).join('\n');
+
+    const res = parseCSV(csvText);
+    timesheetHeaders = res.headers;
+    const nameH = timesheetHeaders.find(h => h.toLowerCase().includes('employee'));
+    timesheetData = res.data.filter(r => nameH && r[nameH] && r[nameH].trim());
+    document.getElementById('zone-timesheet').classList.add('has-file');
+    document.getElementById('label-timesheet').textContent = file.name + ` (${timesheetData.length} entries)`;
+    renderAllPreviews(); checkReady();
+  };
+  reader.readAsText(file);
+});
+
+// Mapping CSV
+document.getElementById('file-mapping').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const res = parseCSV(ev.target.result);
+    let headers = res.headers, data = res.data;
+
+    // Handle placeholder header row ("A","B","C","D") — real headers in data[0]
+    if (headers.length > 0 && headers.every(h => h.length <= 2)) {
+      if (data.length > 0) {
+        const realH = Object.values(data[0]);
+        const oldK = Object.keys(data[0]);
+        data = data.slice(1).map(row => { const o={}; oldK.forEach((k,i)=>{o[realH[i]||k]=row[k];}); return o; });
+        headers = realH;
+      }
+    }
+
+    jobMapping = {};
+    data.forEach(row => {
+      const vals = Object.values(row);
+      const job = (row['Job'] || row['Timesheet Job Name'] || vals[0] || '').trim();
+      const gl = (row['GL Expense'] || row['GL expense account'] || vals[1] || '').trim();
+      const cls = (row['Quickbooks Class'] || row['QB Class'] || vals[2] || '').trim();
+      const pt = (row['Pay Type'] || row['pay type'] || vals[3] || 'worked').trim().toLowerCase();
+      if (job) jobMapping[job] = { glAccount: gl, qbClass: cls, payType: pt };
+    });
+
+    document.getElementById('zone-mapping').classList.add('has-file');
+    document.getElementById('label-mapping').textContent = file.name + ` (${Object.keys(jobMapping).length} jobs)`;
+    renderAllPreviews(); checkReady();
+  };
+  reader.readAsText(file);
+});
+
+// ─── Navigation ───
+function goToStep(n) {
+  for (let i=1;i<=4;i++) {
+    document.getElementById(`section-${i}`).classList.toggle('visible', i===n);
+    const ind = document.getElementById(`step-ind-${i}`);
+    ind.classList.remove('active','done');
+    if (i<n) ind.classList.add('done'); if (i===n) ind.classList.add('active');
+  }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function goToStep2() { buildReviewTable(); goToStep(2); }
+
+function goToStep3() {
+  goToStep(3);
+  const dateCol = timesheetHeaders.find(h => h.toLowerCase().includes('clocked in') || h.toLowerCase() === 'date');
+  if (dateCol) {
+    const dates = timesheetData.map(r => parseDate(extractDate(r[dateCol]))).filter(d=>d).sort((a,b)=>a-b);
+    if (dates.length) {
+      document.getElementById('period-start').value = fmt(dates[0]);
+      document.getElementById('period-end').value = fmt(dates[dates.length-1]);
+      // Auto-populate JE number
+      document.getElementById('je-number').value = `PR-${fmtMMDD(dates[0])}-${fmtMMDD(dates[dates.length-1])}`;
+      checkMonthSplit();
+    }
+  }
+}
+
+document.getElementById('period-start').addEventListener('change', checkMonthSplit);
+document.getElementById('period-end').addEventListener('change', checkMonthSplit);
+
+function checkMonthSplit() {
+  const s=parseDate(document.getElementById('period-start').value), e=parseDate(document.getElementById('period-end').value);
+  const info=document.getElementById('month-split-info');
+  if (!s||!e) { info.classList.add('hidden'); return; }
+  if (s.getMonth()!==e.getMonth()||s.getFullYear()!==e.getFullYear()) {
+    info.classList.remove('hidden');
+    const sd=new Date(e.getFullYear(),e.getMonth(),1), w1=countWorkdays(s,new Date(sd-86400000)), w2=countWorkdays(sd,e);
+    info.innerHTML=`⚠️ <strong>Month boundary detected.</strong> ${w1} workdays in ${monthName(s)}, ${w2} in ${monthName(e)}. JEs will be split based on actual hours worked in each month.`;
+  } else info.classList.add('hidden');
+}
+
+// ─── Review Table ───
+function buildReviewTable() {
+  const jobCol = timesheetHeaders.find(h => h.toLowerCase().includes('job name') || h.toLowerCase().includes('project'));
+  const hoursCol = timesheetHeaders.find(h => h.toLowerCase().includes('regular hours') || h.toLowerCase().includes('duration'));
+  const jobHours = {};
+  timesheetData.forEach(r => { const j=(r[jobCol]||'(blank)').trim(); jobHours[j]=(jobHours[j]||0)+parseDuration(r[hoursCol]); });
+
+  const tbody = document.getElementById('review-body'); tbody.innerHTML = '';
+  const warnings = [];
+
+  Object.entries(jobHours).sort((a,b)=>b[1]-a[1]).forEach(([job,hours])=>{
+    const m=jobMapping[job], tr=document.createElement('tr');
+    if (m) {
+      const tc = m.payType==='time off' ? 'tag-timeoff' : 'tag-worked';
+      tr.innerHTML=`<td style="font-weight:500;">${esc(job)}</td><td style="font-family:'JetBrains Mono',monospace;text-align:right;">${hours.toFixed(1)}</td><td>${esc(m.glAccount)}</td><td>${m.qbClass?esc(m.qbClass):'<span style="color:var(--text-dim);">—</span>'}</td><td><span class="tag ${tc}">${m.payType}</span></td>`;
+    } else {
+      warnings.push(job);
+      tr.innerHTML=`<td style="font-weight:500;">${esc(job)}</td><td style="font-family:'JetBrains Mono',monospace;text-align:right;">${hours.toFixed(1)}</td><td><span class="tag tag-unmapped">UNMAPPED</span></td><td>—</td><td>—</td>`;
+    }
+    tbody.appendChild(tr);
+  });
+
+  const wd=document.getElementById('mapping-warnings');
+  wd.innerHTML = warnings.length
+    ? `<div class="error-box">⚠️ <strong>Unmapped jobs:</strong> ${warnings.map(w=>'"'+w+'"').join(', ')}. Add them to your mapping CSV or they will be skipped.</div>`
+    : `<div class="info-box" style="background:var(--green-dim);border-color:rgba(52,211,153,0.2);color:var(--green);">✓ All Timeero jobs are mapped.</div>`;
+}
+
+// ─── Generate JEs ───
+function generateJEs() {
+  const periodStart=parseDate(document.getElementById('period-start').value);
+  const periodEnd=parseDate(document.getElementById('period-end').value);
+  const accrAcct=document.getElementById('accrued-account').value;
+  const fringeLiabAcct=document.getElementById('fringe-liability-account').value;
+  const fringeTaxExpAcct=document.getElementById('fringe-tax-expense').value;
+  const fringeBenExpAcct=document.getElementById('fringe-benefit-expense').value;
+  const breakExpAcct=document.getElementById('break-expense').value;
+  const jeNumberOverride=document.getElementById('je-number').value.trim();
+  if (!periodStart||!periodEnd) { alert('Set pay period dates.'); return; }
+
+  const nameCol=timesheetHeaders.find(h=>h.toLowerCase().includes('employee name')||h.toLowerCase()==='employee');
+  const jobCol=timesheetHeaders.find(h=>h.toLowerCase().includes('job name')||h.toLowerCase().includes('project'));
+  const hoursCol=timesheetHeaders.find(h=>h.toLowerCase()==='duration'||h.toLowerCase().includes('regular hours'));
+  const dateCol=timesheetHeaders.find(h=>h.toLowerCase().includes('clocked in')||h.toLowerCase()==='date');
+  const paidBreakCol=timesheetHeaders.find(h=>h.toLowerCase().includes('paid break'));
+
+  const spanMonths=periodStart.getMonth()!==periodEnd.getMonth()||periodStart.getFullYear()!==periodEnd.getFullYear();
+  const splitDate=spanMonths ? new Date(periodEnd.getFullYear(),periodEnd.getMonth(),1) : null;
+
+  // Gusto lookup
+  const gustoLookup={}; gustoData.forEach(g=>{gustoLookup[normName(g.employee)]=g;});
+
+  // Fuzzy name match
+  const tsNames=new Set(); timesheetData.forEach(r=>{const n=normName(r[nameCol]);if(n)tsNames.add(n);});
+  const gustoNorms=Object.keys(gustoLookup);
+  const nameMap={};
+  tsNames.forEach(tsN=>{
+    if(gustoLookup[tsN]){nameMap[tsN]=tsN;return;}
+    const tp=tsN.split(' ');
+    for(const gn of gustoNorms){
+      const gp=gn.split(' ');
+      if(tp.length>=2&&gp.length>=2&&tp[tp.length-1]===gp[gp.length-1]&&(tp[0]===gp[0]||tp[0].substring(0,3)===gp[0].substring(0,3)))
+        {nameMap[tsN]=gn;return;}
+    }
+  });
+
+  // Aggregate: employee -> job -> {total, p1, p2}
+  // Also track paid break hours per employee: employee -> {total, p1, p2}
+  const empJobs={};
+  const empBreaks={};
+  timesheetData.forEach(r=>{
+    const raw=normName(r[nameCol]), matched=nameMap[raw]||raw;
+    const job=(r[jobCol]||'').trim(), hrs=parseDuration(r[hoursCol]), dt=parseDate(extractDate(r[dateCol]));
+    if(!matched||!job||!hrs||!dt) return;
+
+    // Parse paid break hours for this row
+    const breakHrs = paidBreakCol ? (parseDuration(r[paidBreakCol]) || 0) : 0;
+    const jobHrs = hrs - breakHrs; // productive hours on this job
+
+    // Accumulate break hours per employee (only for "worked" jobs — breaks during time off don't make sense)
+    if (breakHrs > 0 && jobMapping[job] && jobMapping[job].payType !== 'time off') {
+      if(!empBreaks[matched]) empBreaks[matched]={total:0,p1:0,p2:0};
+      empBreaks[matched].total += breakHrs;
+      if(spanMonths&&splitDate){if(dt<splitDate)empBreaks[matched].p1+=breakHrs;else empBreaks[matched].p2+=breakHrs;}
+    }
+
+    // Accumulate job hours (minus breaks) — skip unmapped jobs
+    if(!jobMapping[job]) return;
+    if(!empJobs[matched]) empJobs[matched]={};
+    if(!empJobs[matched][job]) empJobs[matched][job]={total:0,p1:0,p2:0};
+    empJobs[matched][job].total += jobHrs;
+    if(spanMonths&&splitDate){if(dt<splitDate)empJobs[matched][job].p1+=jobHrs;else empJobs[matched][job].p2+=jobHrs;}
+  });
+
+  // Process
+  const entries=[];
+  let totalWorked=0, totalTimeoff=0;
+  const unmatchedP=[], unmatchedT=[];
+  const allEmps=[...new Set([...Object.keys(gustoLookup),...Object.keys(empJobs)])].sort();
+
+  // Track employees whose pay had to be allocated via fallback (no matching timesheet entries)
+  const fallbackTO=[], fallbackW=[], unallocatedTO=[], unallocatedW=[];
+
+  // Helper: compute month-end split fractions for synthesized (no-hours) lines.
+  // Uses workdays in each period as a best-effort proxy.
+  function fallbackSplit(amt) {
+    if (!spanMonths || !splitDate) return {p1:0, p2:0};
+    const p1End = new Date(splitDate.getTime() - 86400000);
+    const wdP1 = countWorkdays(periodStart, p1End);
+    const wdP2 = countWorkdays(splitDate, periodEnd);
+    const wdTot = wdP1 + wdP2;
+    const p1Frac = wdTot > 0 ? wdP1/wdTot : 0;
+    return {p1: amt*p1Frac, p2: amt*(1-p1Frac)};
+  }
+
+  allEmps.forEach(emp=>{
+    const g=gustoLookup[emp];
+    if(!g){unmatchedT.push(emp);return;}
+    // CHANGED: don't skip employees with no timesheet entries — process with empty jobs
+    // and synthesize fallback lines below so their pay still lands on the JE.
+    const jobs = empJobs[emp] || {};
+    const hasTimesheet = !!empJobs[emp];
+
+    const breaks = empBreaks[emp] || {total:0,p1:0,p2:0};
+
+    let workedHrs=0, toHrs=0;
+    Object.entries(jobs).forEach(([j,h])=>{const m=jobMapping[j];if(m&&m.payType==='time off')toHrs+=h.total;else workedHrs+=h.total;});
+    // Break hours are part of the worked pool denominator
+    workedHrs += breaks.total;
+
+    const workedPay=g.regular+g.overtime, timeoffPay=g.timeoff;
+    const lines=[];
+
+    Object.entries(jobs).forEach(([job,hrs])=>{
+      const m=jobMapping[job]; if(!m) return;
+      const isTO=m.payType==='time off';
+      const pool=isTO?toHrs:workedHrs, payPool=isTO?timeoffPay:workedPay;
+      if(pool===0) return;
+      const frac=hrs.total/pool, amt=payPool*frac;
+      if(isTO) totalTimeoff+=amt; else totalWorked+=amt;
+      const line={job,mapping:m,hours:hrs.total,fraction:frac,totalAmount:amt,isTimeoff:isTO,isBreak:false};
+      if(spanMonths&&splitDate&&hrs.total>0){line.p1Amount=amt*(hrs.p1/hrs.total);line.p2Amount=amt*(hrs.p2/hrs.total);}
+      lines.push(line);
+    });
+
+    // Break line (part of worked pool)
+    if (breaks.total > 0 && workedHrs > 0) {
+      const frac = breaks.total / workedHrs;
+      const amt = workedPay * frac;
+      totalWorked += amt;
+      const line = {job:'Paid Breaks',mapping:{glAccount:breakExpAcct,qbClass:'',payType:'worked'},hours:breaks.total,fraction:frac,totalAmount:amt,isTimeoff:false,isBreak:true};
+      if(spanMonths&&splitDate&&breaks.total>0){line.p1Amount=amt*(breaks.p1/breaks.total);line.p2Amount=amt*(breaks.p2/breaks.total);}
+      lines.push(line);
+    }
+
+    // ── FALLBACK: time-off pay with no time-off entries logged ──
+    // e.g., whole-week PTO not entered in Timeero. Without this, the employee's
+    // time-off pay would silently drop off the JE.
+    if (timeoffPay > 0.005 && toHrs === 0) {
+      const defaultTO = Object.entries(jobMapping).find(([,m]) => m.payType==='time off');
+      if (defaultTO) {
+        const [jobName, m] = defaultTO;
+        const assumedHrs = Math.max(1, countWorkdays(periodStart, periodEnd)) * 8;
+        const amt = timeoffPay;
+        totalTimeoff += amt;
+        const line = {job:jobName+' (no timesheet — assumed)',mapping:m,hours:assumedHrs,fraction:1,totalAmount:amt,isTimeoff:true,isBreak:false,isFallback:true};
+        if (spanMonths && splitDate) { const s=fallbackSplit(amt); line.p1Amount=s.p1; line.p2Amount=s.p2; }
+        lines.push(line);
+        toHrs = assumedHrs; // so rate calc in render/export uses the assumed hours
+        fallbackTO.push({employee:g.employee, amount:amt, account:m.glAccount});
+      } else {
+        unallocatedTO.push({employee:g.employee, amount:timeoffPay});
+      }
+    }
+
+    // ── FALLBACK: worked pay with no worked entries logged ──
+    // Less common but symmetric — e.g., employee worked but never clocked in.
+    if (workedPay > 0.005 && workedHrs === 0) {
+      const defaultW = Object.entries(jobMapping).find(([,m]) => m.payType!=='time off');
+      if (defaultW) {
+        const [jobName, m] = defaultW;
+        const assumedHrs = Math.max(1, countWorkdays(periodStart, periodEnd)) * 8;
+        const amt = workedPay;
+        totalWorked += amt;
+        const line = {job:jobName+' (no timesheet — assumed)',mapping:m,hours:assumedHrs,fraction:1,totalAmount:amt,isTimeoff:false,isBreak:false,isFallback:true};
+        if (spanMonths && splitDate) { const s=fallbackSplit(amt); line.p1Amount=s.p1; line.p2Amount=s.p2; }
+        lines.push(line);
+        workedHrs = assumedHrs;
+        fallbackW.push({employee:g.employee, amount:amt, account:m.glAccount});
+      } else {
+        unallocatedW.push({employee:g.employee, amount:workedPay});
+      }
+    }
+
+    if (lines.length > 0) {
+      entries.push({employee:g.employee,workedPay,timeoffPay,workedHrs,toHrs,totalHours:workedHrs+toHrs,breakHrs:breaks.total,lines,hasTimesheet});
+    } else if (!hasTimesheet && workedPay < 0.005 && timeoffPay < 0.005) {
+      // Truly nothing to record for this employee (no timesheet AND no pay)
+      unmatchedP.push(g.employee);
+    }
+  });
+
+  // Compute fringe totals (sum across all employees)
+  let totalEmployerTaxes=0, totalEmployerContribs=0;
+  gustoData.forEach(g=>{ totalEmployerTaxes+=g.employerTaxes; totalEmployerContribs+=g.employerContribs; });
+
+  // Compute hours-based split fraction for fringe (all employees, all hours)
+  let allHoursP1=0, allHoursP2=0, allHoursTotal=0;
+  if (spanMonths && splitDate) {
+    timesheetData.forEach(r=>{
+      const hrs=parseDuration(r[hoursCol]), dt=parseDate(extractDate(r[dateCol]));
+      if(!hrs||!dt) return;
+      allHoursTotal+=hrs;
+      if(dt<splitDate) allHoursP1+=hrs; else allHoursP2+=hrs;
+    });
+  }
+  const fringeP1Frac = allHoursTotal>0 ? allHoursP1/allHoursTotal : 0;
+  const fringeP2Frac = allHoursTotal>0 ? allHoursP2/allHoursTotal : 0;
+
+  computed={entries,totalWorked,totalTimeoff,spanMonths,splitDate,periodStart,periodEnd,accrAcct,fringeLiabAcct,fringeTaxExpAcct,fringeBenExpAcct,breakExpAcct,jeNumberOverride,unmatchedP,unmatchedT,
+    totalEmployerTaxes,totalEmployerContribs,fringeP1Frac,fringeP2Frac,
+    fallbackTO,fallbackW,unallocatedTO,unallocatedW};
+  renderResults();
+  goToStep(4);
+}
+
+function getAmt(l,p){return p===1?(l.p1Amount||0):p===2?(l.p2Amount||0):l.totalAmount;}
+
+// Round debit lines so they sum exactly to the rounded credit total.
+// Returns array of {line, roundedAmt} with the largest line adjusted by the penny difference.
+function roundDebits(lines, pNum) {
+  const rawAmts = lines.map(l => ({line:l, raw:getAmt(l,pNum)})).filter(x => x.raw > 0.005);
+  if (!rawAmts.length) return [];
+  const creditTotal = Math.round(rawAmts.reduce((s,x) => s + x.raw, 0) * 100) / 100;
+  // Round each individually
+  const rounded = rawAmts.map(x => ({...x, amt: Math.round(x.raw * 100) / 100}));
+  const debitSum = Math.round(rounded.reduce((s,x) => s + x.amt, 0) * 100) / 100;
+  const diff = Math.round((creditTotal - debitSum) * 100) / 100;
+  if (diff !== 0) {
+    // Adjust the largest line
+    let maxIdx = 0;
+    rounded.forEach((x,i) => { if (x.amt > rounded[maxIdx].amt) maxIdx = i; });
+    rounded[maxIdx].amt = Math.round((rounded[maxIdx].amt + diff) * 100) / 100;
+  }
+  return {items: rounded, creditTotal};
+}
+
+// Compute effective period start/end and JE number for a given period segment
+function getEffectivePeriod(pNum) {
+  const c=computed;
+  let effStart, effEnd;
+  if (pNum===1) { effStart=c.periodStart; effEnd=new Date(c.splitDate-86400000); }
+  else if (pNum===2) { effStart=c.splitDate; effEnd=c.periodEnd; }
+  else { effStart=c.periodStart; effEnd=c.periodEnd; }
+  return {effStart, effEnd};
+}
+
+function getJENumber(pNum) {
+  const c=computed;
+  if (c.jeNumberOverride) return c.spanMonths ? c.jeNumberOverride + (pNum===1?'-P1':'-P2') : c.jeNumberOverride;
+  const {effStart, effEnd} = getEffectivePeriod(pNum);
+  return `PR-${fmtMMDD(effStart)}-${fmtMMDD(effEnd)}`;
+}
+
+function buildMemo(empName, jobName, hours, effRate, pNum) {
+  const {effStart, effEnd} = getEffectivePeriod(pNum);
+  return `${empName} - ${jobName} - ${hours.toFixed(2)} hrs - $${fmtNum(effRate)}/hr - ${fmt(effStart)} - ${fmt(effEnd)}`;
+}
+
+function buildFringeMemo(desc, pNum) {
+  const {effStart, effEnd} = getEffectivePeriod(pNum);
+  return `${desc} - ${fmt(effStart)} - ${fmt(effEnd)}`;
+}
+
+function renderResults() {
+  const c=computed, total=c.totalWorked+c.totalTimeoff;
+  const fringeTotal=c.totalEmployerTaxes+c.totalEmployerContribs;
+  document.getElementById('summary-grid').innerHTML=`
+    <div class="summary-stat"><div class="label">Wages Distributed</div><div class="value" style="color:var(--green);">$${fmtNum(total)}</div><div class="detail">${c.entries.length} employees</div></div>
+    <div class="summary-stat"><div class="label">Wages (Reg+OT)</div><div class="value" style="color:var(--accent);">$${fmtNum(c.totalWorked)}</div><div class="detail">${total?(c.totalWorked/total*100).toFixed(1):'0'}%</div></div>
+    <div class="summary-stat"><div class="label">Time Off → Fringe</div><div class="value" style="color:#a78bfa;">$${fmtNum(c.totalTimeoff)}</div><div class="detail">${total?(c.totalTimeoff/total*100).toFixed(1):'0'}%</div></div>
+    <div class="summary-stat"><div class="label">Employer Taxes + Benefits</div><div class="value" style="color:var(--orange);">$${fmtNum(fringeTotal)}</div><div class="detail">Taxes: $${fmtNum(c.totalEmployerTaxes)} / Benefits: $${fmtNum(c.totalEmployerContribs)}</div></div>`;
+
+  let h='';
+  if(c.unmatchedP.length) h+=`<div class="warn-box">⚠️ <strong>In payroll, no timesheet:</strong> ${c.unmatchedP.join(', ')}</div>`;
+  if(c.unmatchedT.length) h+=`<div class="warn-box">⚠️ <strong>In timesheet, no payroll:</strong> ${c.unmatchedT.join(', ')}</div>`;
+  // Fallback warnings — pay was allocated to a default account because no matching timesheet entries were found
+  if(c.fallbackTO && c.fallbackTO.length) {
+    const detail = c.fallbackTO.map(f=>`${f.employee} ($${fmtNum(f.amount)} → ${f.account})`).join(', ');
+    h+=`<div class="warn-box">⚠️ <strong>Time-off pay allocated without timesheet entries:</strong> ${detail}. Hours shown are assumed (workdays × 8). Verify before exporting.</div>`;
+  }
+  if(c.fallbackW && c.fallbackW.length) {
+    const detail = c.fallbackW.map(f=>`${f.employee} ($${fmtNum(f.amount)} → ${f.account})`).join(', ');
+    h+=`<div class="warn-box">⚠️ <strong>Wages allocated without timesheet entries:</strong> ${detail}. Hours shown are assumed (workdays × 8). Verify before exporting.</div>`;
+  }
+  if(c.unallocatedTO && c.unallocatedTO.length) {
+    const detail = c.unallocatedTO.map(f=>`${f.employee} ($${fmtNum(f.amount)})`).join(', ');
+    h+=`<div class="error-box">⛔ <strong>Time-off pay could NOT be allocated</strong> (no time-off mapping exists in your mapping CSV): ${detail}. Add a "time off" row to your mapping CSV and re-run, or this pay will be missing from the JE.</div>`;
+  }
+  if(c.unallocatedW && c.unallocatedW.length) {
+    const detail = c.unallocatedW.map(f=>`${f.employee} ($${fmtNum(f.amount)})`).join(', ');
+    h+=`<div class="error-box">⛔ <strong>Wages could NOT be allocated</strong> (no worked mapping exists in your mapping CSV): ${detail}.</div>`;
+  }
+
+  if(c.spanMonths){
+    h+=renderJETable(1,getJENumber(1));
+    h+=renderJETable(2,getJENumber(2));
+  } else h+=renderJETable(0,getJENumber(0));
+
+  document.getElementById('je-results').innerHTML=h;
+}
+
+function renderJETable(pNum,label) {
+  const c=computed;
+  let jeDate; if(pNum===1)jeDate=new Date(c.splitDate-86400000);else jeDate=c.periodEnd;
+  let h=`<div style="margin-bottom:24px;"><div class="card"><div class="je-header"><span class="je-date">${fmt(jeDate)}</span><span class="je-label">${esc(label)}</span></div>`;
+  h+=`<div class="table-wrap"><table class="je-table"><thead><tr><th>Employee</th><th>Account</th><th>Name</th><th>Description</th><th style="text-align:right;">Debit</th><th style="text-align:right;">Credit</th></tr></thead><tbody>`;
+
+  let tD=0,tC=0;
+  c.entries.forEach(entry=>{
+    const wLines=entry.lines.filter(l=>!l.isTimeoff), tLines=entry.lines.filter(l=>l.isTimeoff);
+    const wRate = entry.workedHrs>0 ? entry.workedPay/entry.workedHrs : 0;
+    const toRate = entry.toHrs>0 ? entry.timeoffPay/entry.toHrs : 0;
+
+    // Worked lines with rounding adjustment
+    const wRound = roundDebits(wLines, pNum);
+    if (wRound.items && wRound.items.length) {
+      tC += wRound.creditTotal;
+      h+=`<tr><td>${esc(entry.employee)}</td><td>${esc(c.accrAcct)}</td><td style="color:var(--text-dim);">—</td><td style="font-family:'DM Sans';font-size:11px;color:var(--text-muted);">${esc(entry.employee)} - Wage Accrual - ${entry.workedHrs.toFixed(2)} hrs - ${fmt(getEffectivePeriod(pNum).effStart)} - ${fmt(getEffectivePeriod(pNum).effEnd)}</td><td style="text-align:right;">—</td><td class="credit" style="text-align:right;">$${fmtNum(wRound.creditTotal)}</td></tr>`;
+      wRound.items.forEach(x=>{const l=x.line, a=x.amt; tD+=a;
+        const memo=buildMemo(entry.employee,l.job,l.hours,wRate,pNum);
+        const tagHtml=l.isBreak?'<span class="tag tag-break">break</span>':'<span class="tag tag-worked">worked</span>';
+        h+=`<tr><td>${esc(entry.employee)}</td><td>${esc(l.mapping.glAccount)} ${tagHtml}</td><td>${l.mapping.qbClass?esc(l.mapping.qbClass):'<span style="color:var(--text-dim);">—</span>'}</td><td style="font-family:'DM Sans';font-size:11px;color:var(--text-muted);max-width:300px;overflow:hidden;text-overflow:ellipsis;" title="${esc(memo)}">${esc(memo)}</td><td class="debit" style="text-align:right;">$${fmtNum(a)}</td><td style="text-align:right;">—</td></tr>`;});
+    }
+
+    // Time off lines with rounding adjustment
+    const tRound = roundDebits(tLines, pNum);
+    if (tRound.items && tRound.items.length) {
+      tC += tRound.creditTotal;
+      h+=`<tr><td>${esc(entry.employee)}</td><td>${esc(c.accrAcct)}</td><td style="color:var(--text-dim);">—</td><td style="font-family:'DM Sans';font-size:11px;color:var(--text-muted);">${esc(entry.employee)} - Time Off Accrual - ${entry.toHrs.toFixed(2)} hrs - ${fmt(getEffectivePeriod(pNum).effStart)} - ${fmt(getEffectivePeriod(pNum).effEnd)}</td><td style="text-align:right;">—</td><td class="credit" style="text-align:right;">$${fmtNum(tRound.creditTotal)}</td></tr>`;
+      tRound.items.forEach(x=>{const l=x.line, a=x.amt; tD+=a;
+        const memo=buildMemo(entry.employee,l.job,l.hours,toRate,pNum);
+        h+=`<tr><td>${esc(entry.employee)}</td><td>${esc(l.mapping.glAccount)} <span class="tag tag-timeoff">time off</span></td><td>${l.mapping.qbClass?esc(l.mapping.qbClass):'<span style="color:var(--text-dim);">—</span>'}</td><td style="font-family:'DM Sans';font-size:11px;color:var(--text-muted);max-width:300px;overflow:hidden;text-overflow:ellipsis;" title="${esc(memo)}">${esc(memo)}</td><td class="debit" style="text-align:right;">$${fmtNum(a)}</td><td style="text-align:right;">—</td></tr>`;});
+    }
+  });
+
+  // ── Fringe: Employer Taxes & Benefits ──
+  const fringeFrac = pNum===1 ? c.fringeP1Frac : pNum===2 ? c.fringeP2Frac : 1;
+  const taxAmt = c.totalEmployerTaxes * fringeFrac;
+  const contribAmt = c.totalEmployerContribs * fringeFrac;
+
+  if (taxAmt > 0.005) {
+    tD += taxAmt; tC += taxAmt;
+    const fMemo=buildFringeMemo('Employer payroll taxes',pNum);
+    h+=`<tr><td style="color:var(--text-dim);">—</td><td>${esc(c.fringeLiabAcct)}</td><td style="color:var(--text-dim);">—</td><td style="font-family:'DM Sans';font-size:11px;color:var(--text-muted);">${esc(fMemo)}</td><td style="text-align:right;">—</td><td class="credit" style="text-align:right;">$${fmtNum(taxAmt)}</td></tr>`;
+    h+=`<tr><td style="color:var(--text-dim);">—</td><td>${esc(c.fringeTaxExpAcct)} <span class="tag tag-timeoff">fringe</span></td><td style="color:var(--text-dim);">—</td><td style="font-family:'DM Sans';font-size:11px;color:var(--text-muted);">${esc(fMemo)}</td><td class="debit" style="text-align:right;">$${fmtNum(taxAmt)}</td><td style="text-align:right;">—</td></tr>`;
+  }
+
+  if (contribAmt > 0.005) {
+    tD += contribAmt; tC += contribAmt;
+    const fMemo=buildFringeMemo('Employer benefit contributions',pNum);
+    h+=`<tr><td style="color:var(--text-dim);">—</td><td>${esc(c.fringeLiabAcct)}</td><td style="color:var(--text-dim);">—</td><td style="font-family:'DM Sans';font-size:11px;color:var(--text-muted);">${esc(fMemo)}</td><td style="text-align:right;">—</td><td class="credit" style="text-align:right;">$${fmtNum(contribAmt)}</td></tr>`;
+    h+=`<tr><td style="color:var(--text-dim);">—</td><td>${esc(c.fringeBenExpAcct)} <span class="tag tag-timeoff">fringe</span></td><td style="color:var(--text-dim);">—</td><td style="font-family:'DM Sans';font-size:11px;color:var(--text-muted);">${esc(fMemo)}</td><td class="debit" style="text-align:right;">$${fmtNum(contribAmt)}</td><td style="text-align:right;">—</td></tr>`;
+  }
+
+  h+=`<tr class="total-row"><td colspan="4" style="text-align:right;font-family:'DM Sans';">TOTAL</td><td class="debit" style="text-align:right;">$${fmtNum(tD)}</td><td class="credit" style="text-align:right;">$${fmtNum(tC)}</td></tr>`;
+  const diff=Math.abs(tD-tC);
+  h+=diff>0.02?`<tr><td colspan="6" style="color:var(--red);font-family:'DM Sans';font-size:13px;">⚠️ Out of balance by $${diff.toFixed(2)}</td></tr>`:`<tr><td colspan="6" style="color:var(--green);font-family:'DM Sans';font-size:13px;">✓ Balanced</td></tr>`;
+  h+='</tbody></table></div></div></div>';
+  return h;
+}
+
+// ─── Exports ───
+function exportCSV() {
+  const c=computed, rows=[['Journal No.','Date','Account','Name','Description','Debit','Credit']];
+  const periods=c.spanMonths?[1,2]:[0];
+  periods.forEach(pNum=>{
+    let jeDate;
+    if(pNum===1) jeDate=new Date(c.splitDate-86400000);
+    else jeDate=c.periodEnd;
+    const jeNum=getJENumber(pNum);
+
+    c.entries.forEach(entry=>{
+      const wLines=entry.lines.filter(l=>!l.isTimeoff), tLines=entry.lines.filter(l=>l.isTimeoff);
+      const wRate = entry.workedHrs>0 ? entry.workedPay/entry.workedHrs : 0;
+      const toRate = entry.toHrs>0 ? entry.timeoffPay/entry.toHrs : 0;
+
+      // Worked credit + debits (rounded)
+      const wRound = roundDebits(wLines, pNum);
+      if (wRound.items && wRound.items.length) {
+        rows.push([jeNum,fmtSlash(jeDate),c.accrAcct,'',`${entry.employee} - Wage Accrual - ${entry.workedHrs.toFixed(2)} hrs - ${fmt(getEffectivePeriod(pNum).effStart)} - ${fmt(getEffectivePeriod(pNum).effEnd)}`,'',wRound.creditTotal.toFixed(2)]);
+        wRound.items.forEach(x=>{
+          const memo=buildMemo(entry.employee,x.line.job,x.line.hours,wRate,pNum);
+          rows.push([jeNum,fmtSlash(jeDate),x.line.mapping.glAccount,x.line.mapping.qbClass||'',memo,x.amt.toFixed(2),'']);
+        });
+      }
+
+      // Time off credit + debits (rounded)
+      const tRound = roundDebits(tLines, pNum);
+      if (tRound.items && tRound.items.length) {
+        rows.push([jeNum,fmtSlash(jeDate),c.accrAcct,'',`${entry.employee} - Time Off Accrual - ${entry.toHrs.toFixed(2)} hrs - ${fmt(getEffectivePeriod(pNum).effStart)} - ${fmt(getEffectivePeriod(pNum).effEnd)}`,'',tRound.creditTotal.toFixed(2)]);
+        tRound.items.forEach(x=>{
+          const memo=buildMemo(entry.employee,x.line.job,x.line.hours,toRate,pNum);
+          rows.push([jeNum,fmtSlash(jeDate),x.line.mapping.glAccount,x.line.mapping.qbClass||'',memo,x.amt.toFixed(2),'']);
+        });
+      }
+    });
+
+    // Fringe lines
+    const fringeFrac = pNum===1 ? c.fringeP1Frac : pNum===2 ? c.fringeP2Frac : 1;
+    const taxAmt = c.totalEmployerTaxes * fringeFrac;
+    const contribAmt = c.totalEmployerContribs * fringeFrac;
+    if (taxAmt > 0.005) {
+      const fMemo=buildFringeMemo('Employer payroll taxes',pNum);
+      rows.push([jeNum,fmtSlash(jeDate),c.fringeLiabAcct,'',fMemo,'',taxAmt.toFixed(2)]);
+      rows.push([jeNum,fmtSlash(jeDate),c.fringeTaxExpAcct,'',fMemo,taxAmt.toFixed(2),'']);
+    }
+    if (contribAmt > 0.005) {
+      const fMemo=buildFringeMemo('Employer benefit contributions',pNum);
+      rows.push([jeNum,fmtSlash(jeDate),c.fringeLiabAcct,'',fMemo,'',contribAmt.toFixed(2)]);
+      rows.push([jeNum,fmtSlash(jeDate),c.fringeBenExpAcct,'',fMemo,contribAmt.toFixed(2),'']);
+    }
+  });
+  downloadCSV(rows,`labor_distribution_JE_${fmt(c.periodEnd)}.csv`);
+  showToast('QB Import CSV downloaded');
+}
+
+function exportAuditTrail() {
+  const c=computed, rows=[['Employee','Job','Pay Type','Hours','Pool Hours','Fraction','Pay Pool $','Amount','GL Account','QB Class']];
+  c.entries.forEach(entry=>{
+    entry.lines.forEach(l=>{
+      const poolHrs=l.isTimeoff?entry.toHrs:entry.workedHrs, poolPay=l.isTimeoff?entry.timeoffPay:entry.workedPay;
+      rows.push([entry.employee,l.job,l.isBreak?'break':l.isTimeoff?'time off':'worked',l.hours.toFixed(2),poolHrs.toFixed(2),(l.fraction*100).toFixed(2)+'%',poolPay.toFixed(2),l.totalAmount.toFixed(2),l.mapping.glAccount,l.mapping.qbClass||'']);
+    });
+  });
+  downloadCSV(rows,`labor_distribution_audit_${fmt(c.periodEnd)}.csv`);
+  showToast('Audit trail CSV downloaded');
+}
+</script>
+</body>
+</html>
